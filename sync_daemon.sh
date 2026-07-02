@@ -1,31 +1,32 @@
 #!/bin/bash
 
-# VibeLearn仓库每日同步守护进程
-# 后台运行，每天凌晨00:01执行同步
-
 LOG_FILE="/workspace/sync.log"
 REPO_PATH="/workspace"
 SYNC_SCRIPT="/workspace/daily_sync.sh"
+PID_FILE="/workspace/sync_daemon.pid"
 
 log() {
     echo "[$(date "+%Y-%m-%d %H:%M:%S")] [DAEMON] $1" | tee -a "$LOG_FILE"
 }
 
 log "守护进程启动"
+echo $$ > "$PID_FILE"
 
 while true; do
-    # 获取当前时间
-    current_hour=$(date +%H)
-    current_minute=$(date +%M)
-
-    # 检查是否是00:01
-    if [ "$current_hour" = "00" ] && [ "$current_minute" = "01" ]; then
-        log "触发每日同步任务"
-        bash "$SYNC_SCRIPT"
-        # 等待一分钟避免重复执行
-        sleep 60
+    current_seconds=$(date +%s)
+    target_time=$(date -d "00:01" +%s)
+    
+    if [ "$target_time" -le "$current_seconds" ]; then
+        target_time=$((target_time + 24 * 60 * 60))
     fi
-
-    # 每分钟检查一次
+    
+    sleep_seconds=$((target_time - current_seconds))
+    
+    log "下次同步将在 $sleep_seconds 秒后执行"
+    sleep "$sleep_seconds"
+    
+    log "触发每日同步任务"
+    bash "$SYNC_SCRIPT"
+    
     sleep 60
 done
