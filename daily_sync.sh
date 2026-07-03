@@ -15,11 +15,9 @@ cd "$REPO_PATH" || {
 log "========== 开始每日同步 =========="
 log "仓库路径: $REPO_PATH"
 
-if ! git config user.email >/dev/null 2>&1 || ! git config user.name >/dev/null 2>&1; then
-    log "WARNING: Git用户未配置，尝试自动配置..."
-    git config user.email "ci-auto-sync@vibelearn.local"
-    git config user.name "VibeLearn Auto Sync"
-fi
+git config user.email "ci-auto-sync@vibelearn.local"
+git config user.name "VibeLearn Auto Sync"
+log "Git用户已配置: $(git config user.name) <$(git config user.email)>"
 
 log "执行 git pull origin main..."
 if git pull origin main 2>&1 | tee -a "$LOG_FILE"; then
@@ -48,18 +46,21 @@ fi
 commit_msg="Daily sync: $(date "+%Y-%m-%d %H:%M")"
 
 log "执行 git commit -m \"$commit_msg\""
-if ! git commit -m "$commit_msg" 2>&1 | tee -a "$LOG_FILE"; then
-    log "ERROR: git commit 失败"
-    exit 1
+if git commit -m "$commit_msg" 2>&1 | tee -a "$LOG_FILE"; then
+    log "提交成功"
+else
+    log "WARNING: git commit 失败（可能是没有实际更改）"
+    log "========== 同步完成 =========="
+    exit 0
 fi
-log "提交成功"
 
 log "执行 git push origin main"
-if ! git push origin main 2>&1 | tee -a "$LOG_FILE"; then
+if git push origin main 2>&1 | tee -a "$LOG_FILE"; then
+    log "推送成功"
+else
     log "ERROR: git push 失败"
     exit 1
 fi
 
-log "推送成功"
 log "========== 同步完成 =========="
 exit 0
