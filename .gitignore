@@ -6,3 +6,5 @@ __pycache__/
 .harness_projects/
 .minicode_memory/
 outputs/
+sync.log
+sync_daemon.pid
