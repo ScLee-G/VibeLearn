@@ -41,10 +41,41 @@ if [ -n "$(git status --porcelain)" ]; then
     log "执行 git push $REMOTE $BRANCH ..."
     git push "$REMOTE" "$BRANCH" >> "$LOG_FILE" 2>&1
     if [ $? -ne 0 ]; then
-        log "错误：git push 失败"
-        exit 1
+        log "错误：git push 失败，检查凭据配置..."
+        if [ -n "$GITHUB_TOKEN" ]; then
+            log "检测到 GITHUB_TOKEN 环境变量，尝试配置..."
+            git config credential.helper store
+            echo "https://x-access-token:$GITHUB_TOKEN@github.com" > ~/.git-credentials
+            chmod 600 ~/.git-credentials
+            log "凭据已配置，重试推送..."
+            git push "$REMOTE" "$BRANCH" >> "$LOG_FILE" 2>&1
+            if [ $? -eq 0 ]; then
+                log "推送成功"
+            else
+                log "错误：使用 GITHUB_TOKEN 推送仍然失败"
+                exit 1
+            fi
+        elif [ -n "$GH_TOKEN" ]; then
+            log "检测到 GH_TOKEN 环境变量，尝试配置..."
+            git config credential.helper store
+            echo "https://x-access-token:$GH_TOKEN@github.com" > ~/.git-credentials
+            chmod 600 ~/.git-credentials
+            log "凭据已配置，重试推送..."
+            git push "$REMOTE" "$BRANCH" >> "$LOG_FILE" 2>&1
+            if [ $? -eq 0 ]; then
+                log "推送成功"
+            else
+                log "错误：使用 GH_TOKEN 推送仍然失败"
+                exit 1
+            fi
+        else
+            log "错误：未检测到 GITHUB_TOKEN 或 GH_TOKEN 环境变量"
+            log "请手动配置：echo 'https://<username>:<token>@github.com' > ~/.git-credentials"
+            exit 1
+        fi
+    else
+        log "推送成功"
     fi
-    log "推送成功"
 else
     # 5. 没有修改
     log "无本地修改，无需提交"
