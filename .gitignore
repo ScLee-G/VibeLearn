@@ -7,4 +7,6 @@ __pycache__/
 .minicode_memory/
 outputs/
 sync.log
+sync_log.txt
 sync_daemon.pid
+.sync_env
