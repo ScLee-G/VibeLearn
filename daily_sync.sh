@@ -35,6 +35,8 @@ if [ $? -ne 0 ]; then
     log "警告：git pull 失败，继续检查本地修改"
 fi
 
+NEEDS_PUSH=false
+
 if [ -n "$(git status --porcelain)" ]; then
     log "检测到本地修改，开始提交..."
 
@@ -47,8 +49,14 @@ if [ -n "$(git status --porcelain)" ]; then
         exit 1
     fi
     log "提交成功：$COMMIT_MSG"
+    NEEDS_PUSH=true
+else
+    log "无本地修改，无需提交"
+fi
 
-    log "执行 git push $REMOTE $BRANCH ..."
+AHEAD=$(git rev-list --count "$REMOTE/$BRANCH"..HEAD 2>/dev/null || echo "0")
+if [ "$AHEAD" -gt 0 ] || [ "$NEEDS_PUSH" = true ]; then
+    log "检测到 $AHEAD 个未推送的提交，执行 git push $REMOTE $BRANCH ..."
     git push "$REMOTE" "$BRANCH" >> "$LOG_FILE" 2>&1
     if [ $? -ne 0 ]; then
         log "错误：git push 失败"
@@ -56,7 +64,7 @@ if [ -n "$(git status --porcelain)" ]; then
     fi
     log "推送成功"
 else
-    log "无本地修改，无需提交"
+    log "无未推送的提交"
 fi
 
 log "===== 同步完成 ====="
