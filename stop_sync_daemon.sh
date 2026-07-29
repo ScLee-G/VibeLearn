@@ -1,20 +1,23 @@
 #!/bin/bash
 
-# 停止VibeLearn每日同步守护进程
+# 停止 VibeLearn 每日同步服务（cron 方式）
 
-PID_FILE="/workspace/sync_daemon.pid"
+SYNC_SCRIPT="/workspace/daily_sync.sh"
 
-if [ ! -f "$PID_FILE" ]; then
-    echo "守护进程未运行"
-    exit 0
+echo "停止 VibeLearn 每日同步服务..."
+
+crontab -l 2>/dev/null | grep -v -F "$SYNC_SCRIPT" | crontab -
+echo "已移除 crontab 定时任务"
+
+if service cron status > /dev/null 2>&1; then
+    read -p "是否停止 cron 服务？(y/N): " -n 1 -r
+    echo ""
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        service cron stop
+        echo "cron 服务已停止"
+    fi
 fi
 
-pid=$(cat "$PID_FILE")
-if ps -p "$pid" > /dev/null 2>&1; then
-    kill "$pid"
-    echo "守护进程已停止 (PID: $pid)"
-else
-    echo "守护进程未运行"
-fi
-
-rm -f "$PID_FILE"
+echo ""
+echo "当前 crontab 配置："
+crontab -l 2>/dev/null || echo "(空)"
