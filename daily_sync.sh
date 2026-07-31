@@ -15,6 +15,9 @@ log "===== 开始每日同步 ====="
 
 cd "$REPO_DIR" || { log "错误：无法进入目录 $REPO_DIR"; exit 1; }
 
+git config user.name "VibeLearn Sync Bot"
+git config user.email "sync@vibelearn.local"
+
 REMOTE_URL=$(git remote get-url "$REMOTE" 2>/dev/null)
 log "远程仓库: $REMOTE_URL"
 
