@@ -8,6 +8,7 @@ ExecStart=/workspace/daily_sync.sh
 WorkingDirectory=/workspace
 User=root
 Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+EnvironmentFile=-/workspace/.sync_env
 
 [Install]
 WantedBy=multi-user.target

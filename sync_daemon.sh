@@ -4,6 +4,13 @@ LOG_FILE="/workspace/sync.log"
 REPO_PATH="/workspace"
 SYNC_SCRIPT="/workspace/daily_sync.sh"
 PID_FILE="/workspace/sync_daemon.pid"
+ENV_FILE="/workspace/.sync_env"
+
+if [ -f "$ENV_FILE" ]; then
+    set -a
+    source "$ENV_FILE"
+    set +a
+fi
 
 log() {
     echo "[$(date "+%Y-%m-%d %H:%M:%S")] [DAEMON] $1" | tee -a "$LOG_FILE"

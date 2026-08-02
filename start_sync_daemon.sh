@@ -1,32 +1,38 @@
 #!/bin/bash
 
-# 启动 VibeLearn 每日同步服务（cron 方式）
-
-CRON_SCHEDULE="1 0 * * *"
-SYNC_SCRIPT="/workspace/daily_sync.sh"
-CRON_LOG="/workspace/sync_cron.log"
+DAEMON_SCRIPT="/workspace/sync_daemon.sh"
+PID_FILE="/workspace/sync_daemon.pid"
+LOG_FILE="/workspace/sync.log"
 
 echo "启动 VibeLearn 每日同步服务..."
 
-if ! service cron status > /dev/null 2>&1; then
-    service cron start
-    echo "cron 服务已启动"
-else
-    echo "cron 服务已在运行"
+if [ -f "$PID_FILE" ]; then
+    OLD_PID=$(cat "$PID_FILE" 2>/dev/null)
+    if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+        echo "服务已在运行 (PID: $OLD_PID)"
+        exit 0
+    else
+        echo "清理旧的 PID 文件"
+        rm -f "$PID_FILE"
+    fi
 fi
 
-EXISTS=$(crontab -l 2>/dev/null | grep -F "$SYNC_SCRIPT" || true)
-if [ -z "$EXISTS" ]; then
-    (crontab -l 2>/dev/null; echo "$CRON_SCHEDULE /bin/bash $SYNC_SCRIPT >> $CRON_LOG 2>&1") | crontab -
-    echo "已添加 crontab 定时任务：每天 00:01 执行同步"
-else
-    echo "crontab 定时任务已存在"
-fi
+chmod +x "$DAEMON_SCRIPT"
 
-echo ""
-echo "当前 crontab 配置："
-crontab -l
-echo ""
-echo "日志文件："
-echo "  - 同步日志: /workspace/sync_log.txt"
-echo "  - Cron日志: /workspace/sync_cron.log"
+nohup bash "$DAEMON_SCRIPT" >> "$LOG_FILE" 2>&1 &
+NEW_PID=$!
+
+sleep 1
+if kill -0 "$NEW_PID" 2>/dev/null; then
+    echo "服务启动成功 (PID: $NEW_PID)"
+    echo ""
+    echo "日志文件: $LOG_FILE"
+    echo "同步日志: /workspace/sync_log.txt"
+    echo "PID 文件: $PID_FILE"
+    echo ""
+    echo "停止服务: bash /workspace/stop_sync_daemon.sh"
+else
+    echo "错误：服务启动失败"
+    echo "请检查日志: $LOG_FILE"
+    exit 1
+fi

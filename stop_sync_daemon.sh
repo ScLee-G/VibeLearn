@@ -1,23 +1,33 @@
 #!/bin/bash
 
-# 停止 VibeLearn 每日同步服务（cron 方式）
-
-SYNC_SCRIPT="/workspace/daily_sync.sh"
+PID_FILE="/workspace/sync_daemon.pid"
 
 echo "停止 VibeLearn 每日同步服务..."
 
-crontab -l 2>/dev/null | grep -v -F "$SYNC_SCRIPT" | crontab -
-echo "已移除 crontab 定时任务"
-
-if service cron status > /dev/null 2>&1; then
-    read -p "是否停止 cron 服务？(y/N): " -n 1 -r
-    echo ""
-    if [[ $REPLY =~ ^[Yy]$ ]]; then
-        service cron stop
-        echo "cron 服务已停止"
-    fi
+if [ ! -f "$PID_FILE" ]; then
+    echo "未找到 PID 文件，服务可能未运行"
+    exit 0
 fi
 
-echo ""
-echo "当前 crontab 配置："
-crontab -l 2>/dev/null || echo "(空)"
+PID=$(cat "$PID_FILE" 2>/dev/null)
+
+if [ -z "$PID" ]; then
+    echo "PID 文件为空"
+    rm -f "$PID_FILE"
+    exit 0
+fi
+
+if kill -0 "$PID" 2>/dev/null; then
+    kill "$PID"
+    sleep 1
+    if kill -0 "$PID" 2>/dev/null; then
+        echo "强制停止进程 $PID"
+        kill -9 "$PID"
+    fi
+    echo "服务已停止 (PID: $PID)"
+else
+    echo "进程 $PID 不存在"
+fi
+
+rm -f "$PID_FILE"
+echo "已清理 PID 文件"
