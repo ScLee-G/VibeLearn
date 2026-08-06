@@ -1,13 +1,17 @@
 [Unit]
 Description=VibeLearn Daily Sync Service
 After=network.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/workspace/daily_sync.sh
+ExecStart=/bin/bash /workspace/daily_sync.sh
 WorkingDirectory=/workspace
 User=root
 Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+EnvironmentFile=-/workspace/.sync_env
+StandardOutput=append:/workspace/sync_log.txt
+StandardError=append:/workspace/sync_log.txt
 
 [Install]
 WantedBy=multi-user.target

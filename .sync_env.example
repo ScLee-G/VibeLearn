@@ -1,0 +1,12 @@
+# VibeLearn 每日同步认证配置
+# 将此文件复制为 .sync_env 并填入实际值
+# .sync_env 已加入 .gitignore，不会被提交到仓库
+
+# ===== 方式一：GitHub Personal Access Token (推荐，用于 HTTPS 远程) =====
+# 在 https://github.com/settings/tokens 生成，勾选 repo 权限
+# 当前远程: https://github.com/ScLee-G/VibeLearn
+GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# ===== 方式二：SSH 私钥路径 (用于 SSH 远程 git@github.com:...) =====
+# 如果远程是 git@github.com:ScLee-G/VibeLearn.git，填写 SSH 私钥路径
+# SSH_KEY_PATH=/root/.ssh/id_rsa_vibelearn

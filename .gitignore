@@ -12,3 +12,4 @@ sync_cron.log
 sync_daemon.pid
 sync_daemon_stdout.log
 .sync_logs/
+.sync_env
