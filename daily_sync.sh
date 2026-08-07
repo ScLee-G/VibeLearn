@@ -61,7 +61,14 @@ log "INFO" "当前分支: $(git rev-parse --abbrev-ref HEAD)"
 ORIGINAL_REMOTE_URL="$REMOTE_URL"
 AUTH_CONFIGURED=false
 
-if [ -n "$GITHUB_TOKEN" ] && [[ "$REMOTE_URL" == https://* ]]; then
+restore_url() {
+    if [ "$AUTH_CONFIGURED" = true ]; then
+        git remote set-url "$REMOTE" "$ORIGINAL_REMOTE_URL" 2>/dev/null || true
+    fi
+}
+trap restore_url EXIT
+
+if [ -n "$GITHUB_TOKEN" ] && [[ "$REMOTE_URL" == https://* ]] && [[ "$REMOTE_URL" != *"x-access-token"* ]]; then
     AUTH_URL=$(echo "$REMOTE_URL" | sed "s|https://|https://x-access-token:${GITHUB_TOKEN}@|")
     git remote set-url "$REMOTE" "$AUTH_URL"
     AUTH_CONFIGURED=true
@@ -104,7 +111,6 @@ if [ -n "$STATUS_PORCELAIN" ]; then
     ADD_EXIT=$?
     if [ $ADD_EXIT -ne 0 ]; then
         log "ERROR" "git add 失败（退出码: $ADD_EXIT）"
-        $AUTH_CONFIGURED && git remote set-url "$REMOTE" "$ORIGINAL_REMOTE_URL"
         exit 1
     fi
 
@@ -117,7 +123,6 @@ if [ -n "$STATUS_PORCELAIN" ]; then
             log "WARN" "提交时无实际变更（可能是行尾符或权限变化）"
         else
             log "ERROR" "git commit 失败（退出码: $COMMIT_EXIT）"
-            $AUTH_CONFIGURED && git remote set-url "$REMOTE" "$ORIGINAL_REMOTE_URL"
             exit 1
         fi
     else
@@ -133,12 +138,9 @@ if [ -n "$STATUS_PORCELAIN" ]; then
         log "ERROR" "git push 失败（退出码: $PUSH_EXIT）"
         log "ERROR" "请检查: 1) GITHUB_TOKEN 或 SSH 密钥是否正确 2) 是否有推送权限 3) 是否需要先处理非 fast-forward"
         log "ERROR" "push 输出: $PUSH_OUTPUT"
-        $AUTH_CONFIGURED && git remote set-url "$REMOTE" "$ORIGINAL_REMOTE_URL"
         exit 1
     fi
     log "INFO" "推送成功到 $REMOTE/$BRANCH"
-
-    $AUTH_CONFIGURED && git remote set-url "$REMOTE" "$ORIGINAL_REMOTE_URL"
 else
     log "INFO" "步骤 3/4: 无本地修改，跳过提交"
     log "INFO" "步骤 4/4: 无新提交，跳过推送"
