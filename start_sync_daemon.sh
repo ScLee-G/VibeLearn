@@ -1,5 +1,4 @@
 #!/bin/bash
-set -e
 
 # 启动 VibeLearn 每日同步服务
 # 同时启用 cron 和 systemd timer 双重保障
@@ -8,8 +7,11 @@ CRON_SCHEDULE="1 0 * * *"
 SYNC_SCRIPT="/workspace/daily_sync.sh"
 CRON_LOG="/workspace/sync_cron.log"
 SYSTEMD_SYSTEM_DIR="/etc/systemd/system"
+CRON_D_FILE="/etc/cron.d/vibelearn-daily-sync"
 
 chmod +x "$SYNC_SCRIPT"
+chmod +x /workspace/sync_daemon.sh 2>/dev/null || true
+chmod +x /workspace/stop_sync_daemon.sh 2>/dev/null || true
 
 echo "========================================="
 echo "  VibeLearn 每日同步服务 - 启动"
@@ -25,13 +27,29 @@ else
     echo "  - cron 服务已在运行"
 fi
 
-EXISTS=$(crontab -l 2>/dev/null | grep -F "$SYNC_SCRIPT" || true)
-if [ -z "$EXISTS" ]; then
-    (crontab -l 2>/dev/null; echo "$CRON_SCHEDULE /bin/bash $SYNC_SCRIPT >> $CRON_LOG 2>&1") | crontab -
-    echo "  - 已添加 crontab: 每天 00:01 执行"
+# 方式 A: 用户级 crontab
+if command -v crontab > /dev/null 2>&1; then
+    EXISTS=$(crontab -l 2>/dev/null | grep -F "$SYNC_SCRIPT" || true)
+    if [ -z "$EXISTS" ]; then
+        (crontab -l 2>/dev/null; echo "$CRON_SCHEDULE /bin/bash $SYNC_SCRIPT >> $CRON_LOG 2>&1") | crontab -
+        echo "  - 已添加 crontab: 每天 00:01 执行"
+    else
+        echo "  - crontab 任务已存在"
+    fi
 else
-    echo "  - crontab 任务已存在"
+    echo "  - 警告: crontab 命令不可用，跳过用户级 crontab"
 fi
+
+# 方式 B: 系统级 /etc/cron.d（作为备份）
+mkdir -p /etc/cron.d
+cat > "$CRON_D_FILE" << CRONEOF
+# VibeLearn 每日同步 - 00:01 执行
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+$CRON_SCHEDULE root /bin/bash $SYNC_SCRIPT >> $CRON_LOG 2>&1
+CRONEOF
+chmod 644 "$CRON_D_FILE"
+echo "  - 已写入系统级 cron 配置: $CRON_D_FILE"
 
 # ===== systemd timer 方式 =====
 echo ""
